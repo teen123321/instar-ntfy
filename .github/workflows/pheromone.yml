@@ -1,0 +1,80 @@
+name: PHEROMONE responder
+
+on:
+  workflow_dispatch:
+    inputs:
+      trigger_topic:
+        description: "Topic to listen on (blank = repo secret NTFY_TRIGGER_TOPIC)"
+        required: false
+        default: ""
+      reply_topic:
+        description: "Topic to reply to (blank = repo secret NTFY_REPLY_TOPIC)"
+        required: false
+        default: ""
+      reply_text:
+        description: "Text sent to the phone (blank = secret PHEROMONE_REPLY)"
+        required: false
+        default: ""
+      run_seconds:
+        description: "How long to listen, in seconds"
+        required: false
+        default: "300"
+
+permissions:
+  contents: read
+
+jobs:
+  respond:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Respond over ntfy
+        env:
+          TRIGGER_TOPIC: ${{ inputs.trigger_topic != '' && inputs.trigger_topic || secrets.NTFY_TRIGGER_TOPIC }}
+          REPLY_TOPIC: ${{ inputs.reply_topic != '' && inputs.reply_topic || secrets.NTFY_REPLY_TOPIC }}
+          REPLY_TEXT: ${{ inputs.reply_text != '' && inputs.reply_text || secrets.PHEROMONE_REPLY }}
+          PHEROMONE_TOKEN: ${{ secrets.PHEROMONE_TOKEN }}
+          RUN_SECONDS: ${{ inputs.run_seconds }}
+          NTFY_BASE: ${{ vars.NTFY_BASE || 'https://ntfy.sh' }}
+          SINCE: "10m"
+        run: |
+          set -uo pipefail
+
+          : "${TRIGGER_TOPIC:?trigger topic is required}"
+          : "${REPLY_TOPIC:?reply topic is required}"
+          REPLY_TEXT="${REPLY_TEXT:-PHEROMONE-OK}"
+          RUN_SECONDS="${RUN_SECONDS:-300}"
+          NTFY_BASE="${NTFY_BASE:-https://ntfy.sh}"
+          SINCE="${SINCE:-10m}"
+
+          if ! [ "$RUN_SECONDS" -ge 1 ] 2>/dev/null; then RUN_SECONDS=300; fi
+          if [ "$RUN_SECONDS" -gt 21000 ]; then RUN_SECONDS=21000; fi
+
+          echo "Listening on $NTFY_BASE/$TRIGGER_TOPIC for ${RUN_SECONDS}s"
+          echo "Replying to $NTFY_BASE/$REPLY_TOPIC"
+
+          timeout "$RUN_SECONDS" curl -sN "$NTFY_BASE/$TRIGGER_TOPIC/json?since=$SINCE" 2>/dev/null | \
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            event=$(printf '%s' "$line" | jq -r '.event // "message"' 2>/dev/null)
+            [ "$event" = "message" ] || continue
+            msg=$(printf '%s' "$line" | jq -r '.message // empty' 2>/dev/null)
+            [ -z "$msg" ] && continue
+
+            if [ -n "${PHEROMONE_TOKEN:-}" ] && [ "${msg#*$PHEROMONE_TOKEN}" = "$msg" ]; then
+              echo "Ignored (no token): $msg"
+              continue
+            fi
+
+            nonce=$(printf '%s' "$msg" | sed -n 's/.*[Nn][Oo][Nn][Cc][Ee][ =:]*\([A-Za-z0-9_-]*\).*/\1/p')
+            body="The Imago: ${REPLY_TEXT}"
+            [ -n "$nonce" ] && body="$body (nonce $nonce)"
+
+            echo "Reply -> $body"
+            curl -s -o /dev/null \
+              -H "Title: The Imago" \
+              -H "Tags: insect" \
+              -H "Priority: high" \
+              -d "$body" \
+              "$NTFY_BASE/$REPLY_TOPIC"
+          done || true
