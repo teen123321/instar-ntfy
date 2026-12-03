@@ -1,4 +1,4 @@
-name: PHEROMONE responder
+﻿name: PHEROMONE responder
 
 on:
   workflow_dispatch:
@@ -48,7 +48,7 @@ jobs:
           RUN_SECONDS: ${{ inputs.run_seconds }}
           REQUIRE_TOKEN: ${{ inputs.require_token }}
           NTFY_BASE: ${{ vars.NTFY_BASE || 'https://ntfy.sh' }}
-          SINCE: "5m"
+          SINCE: "15m"
         run: |
           set -uo pipefail
 
@@ -58,7 +58,7 @@ jobs:
           REQUIRE_TOKEN="${REQUIRE_TOKEN:-yes}"
           RUN_SECONDS="${RUN_SECONDS:-240}"
           NTFY_BASE="${NTFY_BASE:-https://ntfy.sh}"
-          SINCE="${SINCE:-5m}"
+          SINCE="${SINCE:-15m}"
 
           if ! [ "$RUN_SECONDS" -ge 1 ] 2>/dev/null; then RUN_SECONDS=240; fi
           if [ "$RUN_SECONDS" -gt 21000 ]; then RUN_SECONDS=21000; fi
