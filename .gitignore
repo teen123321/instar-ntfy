@@ -1,6 +1,7 @@
 # Private build material — never publish
 designer/
 build/
+dist/
 
 # Secrets / keys
 *.key

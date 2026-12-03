@@ -24,8 +24,15 @@ on:
         required: false
         default: "no"
 
+  schedule:
+    - cron: "*/5 * * * *"
+
 permissions:
   contents: read
+
+concurrency:
+  group: pheromone-responder
+  cancel-in-progress: false
 
 jobs:
   respond:
@@ -41,18 +48,19 @@ jobs:
           RUN_SECONDS: ${{ inputs.run_seconds }}
           REQUIRE_TOKEN: ${{ inputs.require_token }}
           NTFY_BASE: ${{ vars.NTFY_BASE || 'https://ntfy.sh' }}
-          SINCE: "10m"
+          SINCE: "5m"
         run: |
           set -uo pipefail
 
           : "${TRIGGER_TOPIC:?trigger topic is required}"
           : "${REPLY_TOPIC:?reply topic is required}"
           REPLY_TEXT="${REPLY_TEXT:-PHEROMONE-OK}"
-          RUN_SECONDS="${RUN_SECONDS:-300}"
+          REQUIRE_TOKEN="${REQUIRE_TOKEN:-yes}"
+          RUN_SECONDS="${RUN_SECONDS:-240}"
           NTFY_BASE="${NTFY_BASE:-https://ntfy.sh}"
-          SINCE="${SINCE:-10m}"
+          SINCE="${SINCE:-5m}"
 
-          if ! [ "$RUN_SECONDS" -ge 1 ] 2>/dev/null; then RUN_SECONDS=300; fi
+          if ! [ "$RUN_SECONDS" -ge 1 ] 2>/dev/null; then RUN_SECONDS=240; fi
           if [ "$RUN_SECONDS" -gt 21000 ]; then RUN_SECONDS=21000; fi
 
           echo "Listening on $NTFY_BASE/$TRIGGER_TOPIC for ${RUN_SECONDS}s"
