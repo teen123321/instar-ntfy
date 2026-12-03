@@ -5,5 +5,9 @@ param(
 )
 
 $uri = "$Base/$TriggerTopic"
-Invoke-RestMethod -Method Post -Uri $uri -Headers @{ "Cache" = "yes" } -Body $Message | Out-Null
-Write-Output "Published to $uri : $Message"
+$code = & curl.exe -s -o NUL -w "%{http_code}" -H "Cache: yes" -d $Message $uri
+if ($code -eq "200") {
+    Write-Output "Published to $uri : $Message"
+} else {
+    Write-Output "Publish failed (HTTP $code) for $uri"
+}

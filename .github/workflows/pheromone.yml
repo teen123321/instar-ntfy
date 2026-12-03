@@ -19,6 +19,10 @@ on:
         description: "How long to listen, in seconds"
         required: false
         default: "300"
+      require_token:
+        description: "Require PHEROMONE_TOKEN in the message (yes/no)"
+        required: false
+        default: "no"
 
 permissions:
   contents: read
@@ -35,6 +39,7 @@ jobs:
           REPLY_TEXT: ${{ inputs.reply_text != '' && inputs.reply_text || secrets.PHEROMONE_REPLY }}
           PHEROMONE_TOKEN: ${{ secrets.PHEROMONE_TOKEN }}
           RUN_SECONDS: ${{ inputs.run_seconds }}
+          REQUIRE_TOKEN: ${{ inputs.require_token }}
           NTFY_BASE: ${{ vars.NTFY_BASE || 'https://ntfy.sh' }}
           SINCE: "10m"
         run: |
@@ -61,7 +66,7 @@ jobs:
             msg=$(printf '%s' "$line" | jq -r '.message // empty' 2>/dev/null)
             [ -z "$msg" ] && continue
 
-            if [ -n "${PHEROMONE_TOKEN:-}" ] && [ "${msg#*$PHEROMONE_TOKEN}" = "$msg" ]; then
+            if [ "${REQUIRE_TOKEN:-no}" = "yes" ] && [ -n "${PHEROMONE_TOKEN:-}" ] && [ "${msg#*$PHEROMONE_TOKEN}" = "$msg" ]; then
               echo "Ignored (no token): $msg"
               continue
             fi
@@ -75,6 +80,7 @@ jobs:
               -H "Title: The Imago" \
               -H "Tags: insect" \
               -H "Priority: high" \
+              -H "Cache: yes" \
               -d "$body" \
               "$NTFY_BASE/$REPLY_TOPIC"
           done || true
