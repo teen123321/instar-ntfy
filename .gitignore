@@ -1,0 +1,15 @@
+# Private build material — never publish
+designer/
+build/
+
+# Secrets / keys
+*.key
+*.sec
+*.private
+*.pem
+imago_private*
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
