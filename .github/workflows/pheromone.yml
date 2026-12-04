@@ -25,7 +25,7 @@ on:
         default: "no"
 
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 */6 * * *"
 
 permissions:
   contents: read
@@ -45,7 +45,7 @@ jobs:
           REPLY_TOPIC: ${{ inputs.reply_topic != '' && inputs.reply_topic || secrets.NTFY_REPLY_TOPIC }}
           REPLY_TEXT: ${{ inputs.reply_text != '' && inputs.reply_text || secrets.PHEROMONE_REPLY }}
           PHEROMONE_TOKEN: ${{ secrets.PHEROMONE_TOKEN }}
-          RUN_SECONDS: ${{ inputs.run_seconds }}
+          RUN_SECONDS: ${{ github.event_name == 'schedule' && '21000' || inputs.run_seconds }}
           REQUIRE_TOKEN: ${{ inputs.require_token }}
           NTFY_BASE: ${{ vars.NTFY_BASE || 'https://ntfy.sh' }}
           SINCE: "15m"
